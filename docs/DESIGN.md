@@ -31,6 +31,23 @@ broker's `src/cdc/postgres.rs`, which follows Debezium's PostgreSQL connector.
 
 ## 2. Names and storage
 
+Config (`vayu-connect run --config FILE`; `-b` and the `vayu` CLI's `--tls`, `--ca`, `--cert`,
+`--key`, `--sasl-mechanism`, `--username` flags and `VAYU_*` environment variables override
+`[kafka]`; the SASL password only comes from `VAYU_PASSWORD`):
+
+```toml
+[kafka]
+bootstrap = "broker1:9092,broker2:9092"
+# allow_ack_before_fsync = true   # see 2a
+
+[[connector]]
+name = "shop"
+url = "postgres://cdc@db.internal:5432/app"   # password: PGPASSWORD, password_env or password_file
+tables = ["public.orders", "payments"]
+# topic_prefix = "shop"   snapshot = "initial" | "never"
+```
+
+
 | What | Value |
 |---|---|
 | transactional.id | `vayu-connect-<name>` (one producer per connector) |
@@ -186,7 +203,7 @@ state: the `<name>` value of `__vayu_cdc_state`, the position = the highest `vay
 the run among the last records of the output topics, and the snapshot cursor from the last
 `vayu-cdc-snap` header. It commits that as its first offset and continues without a new
 snapshot. The shared advisory lock key keeps a still-running broker connector and
-`vayu-connect` from both streaming.
+`vayu-connect` from both streaming. `tests/migrate.sh` runs this switch.
 
 ## 8. Limits
 
