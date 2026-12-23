@@ -15,10 +15,11 @@ vayumq-protocol = { path = "/path/to/vayumq/crates/vayumq-protocol" }
 
 ```sh
 cargo test
-# Postgres wire protocol against a real Postgres (wal_level=logical, user cdc, password pw, db app):
-docker run -d --name pg -e POSTGRES_USER=cdc -e POSTGRES_PASSWORD=pw -e POSTGRES_DB=app \
-  -p 127.0.0.1:50432:5432 postgres:17 -c wal_level=logical
-VAYU_CONNECT_TEST_PG=127.0.0.1:50432 cargo test -- --include-ignored
+# Against a real Postgres (wal_level=logical, user cdc, password pw, db app) and a real broker:
+VAYU_CONNECT_TEST_PG=127.0.0.1:50432 VAYU_CONNECT_TEST_KAFKA=127.0.0.1:50092 cargo test -- --include-ignored
+# End to end: 3 brokers, Postgres in Docker, two vayu-connect, kill -9 and failover, then a
+# read_committed consumer checks every change. VAYU points at a `vayu` broker binary.
+VAYU=/path/to/vayu tests/e2e.sh
 ```
 
 New files start with:
