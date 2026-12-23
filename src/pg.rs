@@ -131,10 +131,12 @@ impl Conn {
         // Startup: protocol 3.0 and parameters. The GUCs fix the text format of values, so the
         // converters see one date/interval/float style whatever the server defaults are.
         let mut body = 196608u32.to_be_bytes().to_vec();
+        // The process id tells a DBA (and the tests) which vayu-connect holds a connector.
+        let app = format!("vayu-connect-{}", std::process::id());
         let mut kv = vec![
             ("user", o.user.as_str()),
             ("database", o.db.as_str()),
-            ("application_name", "vayumq-cdc"),
+            ("application_name", app.as_str()),
             ("client_encoding", "UTF8"),
             ("DateStyle", "ISO, YMD"),
             ("TimeZone", "UTC"),
@@ -181,7 +183,7 @@ impl Conn {
                         self.wr.send(b'p', &p).await?;
                     }
                     5 => bail!(
-                        "Postgres asks for MD5 password auth, which VayuMQ CDC does not support; set password_encryption=scram-sha-256 and reset the password (scram is the default since Postgres 14)"
+                        "Postgres asks for MD5 password auth, which vayu-connect does not support; set password_encryption=scram-sha-256 and reset the password (scram is the default since Postgres 14)"
                     ),
                     10 => {
                         let mechs: Vec<String> =

@@ -67,6 +67,29 @@ impl Offset {
     }
 }
 
+/// docs/DESIGN.md section 7: the offset of a connector the broker's CDC ran. `state` is its
+/// value in `__vayu_cdc_state`; `lasts` holds, per configured table in order, the
+/// (`vayu-cdc-pos`, `vayu-cdc-snap`) headers of the last record of its topic. The broker wrote
+/// each topic in order and confirmed the slot only after the write, so the highest position in
+/// the topics is where it stopped.
+pub fn from_broker(state: &[u8], lasts: &[(Option<&[u8]>, Option<&[u8]>)]) -> Result<Offset> {
+    let mut o: Offset = serde_json::from_slice(state)?;
+    for (pos, _) in lasts {
+        if let Some(p) = pos.and_then(|p| parse_pos(p, &o.run)) {
+            (o.lsn, o.idx) = (o.lsn, o.idx).max(p);
+        }
+    }
+    let cursor = lasts.get(o.tables_done).and_then(|(pos, snap)| {
+        pos.and_then(|p| parse_pos(p, &o.run))?;
+        let j: serde_json::Value = serde_json::from_slice((*snap)?).ok()?;
+        (j["t"].as_u64()? == o.tables_done as u64).then(|| serde_json::from_value(j["pk"].clone()).ok())?
+    });
+    if !o.snapshot_done {
+        o.snap_pk = cursor.flatten();
+    }
+    Ok(o)
+}
+
 /// A part of the snapshot read from a resumed snapshot (see postgres.rs module docs).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Region {
@@ -146,6 +169,23 @@ mod tests {
         assert_eq!((o.run.as_str(), o.tables_done, o.lsn, o.snap_pk.clone()), ("a", 1, 0, None));
         let back: Offset = serde_json::from_value(serde_json::to_value(&o).unwrap()).unwrap();
         assert_eq!(back, o);
+    }
+
+    #[test]
+    fn import_from_broker_cdc() {
+        let state = br#"{"run":"r","slot":"vayu_s","publication":"vayu_s","created_publication":false,
+            "start_lsn":5,"snapshot_done":false,"tables_done":1,"regions":[]}"#;
+        // table 0 finished (its last record is a later change), table 1 mid-snapshot.
+        let lasts: [(Option<&[u8]>, Option<&[u8]>); 3] =
+            [(Some(b"r 900 4"), None), (Some(b"r 0 0"), Some(br#"{"pk":["42"],"t":1}"#)), (None, None)];
+        let o = from_broker(state, &lasts).unwrap();
+        assert_eq!((o.lsn, o.idx, o.snap_pk.clone()), (900, 4, Some(vec!["42".to_string()])));
+        // records of an older run (removed and added again) count for nothing
+        let old: [(Option<&[u8]>, Option<&[u8]>); 2] =
+            [(Some(b"old 950 0"), None), (Some(b"old 0 0"), Some(br#"{"pk":["7"],"t":1}"#))];
+        let o = from_broker(state, &old).unwrap();
+        assert_eq!((o.lsn, o.idx, o.snap_pk), (0, 0, None));
+        assert!(from_broker(b"junk", &[]).is_err());
     }
 
     #[test]
