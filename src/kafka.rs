@@ -227,6 +227,12 @@ impl Kafka {
     /// One transaction: the records and the offset record (key `name`; None writes a
     /// tombstone), then commit.
     pub async fn commit(&mut self, records: Vec<Rec>, name: &str, offset: Option<&Offset>) -> Result<()> {
+        self.send(records, name, offset).await?;
+        self.p.commit().await
+    }
+
+    /// `commit` without the commit: begin, write the records and the offset record.
+    async fn send(&mut self, records: Vec<Rec>, name: &str, offset: Option<&Offset>) -> Result<()> {
         self.p.begin()?;
         let mut by_topic: Vec<(String, Vec<KeyValue>)> = vec![];
         for r in records {
@@ -251,7 +257,7 @@ impl Kafka {
         }
         let value = offset.map(serde_json::to_vec).transpose()?.map(Bytes::from);
         self.p.send(OFFSETS_TOPIC, 0, [(Some(Bytes::from(name.to_string())), value, Headers::new())]).await?;
-        self.p.commit().await
+        Ok(())
     }
 }
 
@@ -331,6 +337,77 @@ impl Sink {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// docs/DESIGN.md section 2a against a real broker (VAYU_CONNECT_TEST_KAFKA as below): a topic
+    /// with flush.messages set above 1 is refused unless allowed; the defaults pass; a topic with
+    /// two partitions is refused.
+    #[tokio::test]
+    #[ignore]
+    async fn topic_checks() {
+        let bootstrap = std::env::var("VAYU_CONNECT_TEST_KAFKA").expect("VAYU_CONNECT_TEST_KAFKA=host:port");
+        let mut cfg = config::Kafka { bootstrap: Some(bootstrap), ..Default::default() };
+        let name = format!("checks{}", std::process::id());
+        let mut k = Kafka::open(&cfg, &offset::transactional_id(&name)).await.unwrap();
+        k.ensure_topic(&format!("{name}.ok")).await.unwrap();
+        let mut c = k.any_conn().await.unwrap();
+        let unsafe_topic = format!("{name}.unsynced");
+        let flush = [("flush.messages".to_string(), "100".to_string())];
+        assert_eq!(c.create_topic(&unsafe_topic, 1, -1, &flush).await.unwrap().0, 0);
+        let e = k.ensure_topic(&unsafe_topic).await.unwrap_err().to_string();
+        assert!(e.contains("flush.messages=100"), "{e}");
+        cfg.allow_ack_before_fsync = true;
+        let mut k = Kafka::open(&cfg, &offset::transactional_id(&name)).await.unwrap();
+        k.ensure_topic(&unsafe_topic).await.unwrap();
+        let wide = format!("{name}.wide");
+        assert_eq!(c.create_topic(&wide, 2, -1, &[]).await.unwrap().0, 0);
+        assert!(k.ensure_topic(&wide).await.unwrap_err().to_string().contains("2 partitions"));
+    }
+
+    /// docs/DESIGN.md section 3, the partition case, against a real broker:
+    /// VAYU_CONNECT_TEST_KAFKA=127.0.0.1:50092 cargo test -- --ignored
+    /// A has an open transaction (records + offset sent, not committed) when B initializes the
+    /// same transactional.id. B's offset is what read_offset sees, A's records never become
+    /// visible, and A can neither commit nor write again.
+    #[tokio::test]
+    #[ignore]
+    async fn zombie_is_fenced_by_the_new_owner() {
+        let bootstrap = std::env::var("VAYU_CONNECT_TEST_KAFKA").expect("VAYU_CONNECT_TEST_KAFKA=host:port");
+        let cfg = config::Kafka { bootstrap: Some(bootstrap), ..Default::default() };
+        let name = format!("zombie{}", std::process::id());
+        let topic = format!("{name}.public.t");
+        let rec = |v: &str| Rec {
+            topic: topic.clone(),
+            key: Some(Bytes::from_static(b"k")),
+            value: Some(Bytes::from(v.to_string())),
+            headers: Headers::new(),
+        };
+        let tid = offset::transactional_id(&name);
+        let mut a = Kafka::open(&cfg, &tid).await.unwrap();
+        a.ensure_topic(OFFSETS_TOPIC).await.unwrap();
+        a.ensure_topic(&topic).await.unwrap();
+        let first = Offset { run: "r".into(), lsn: 1, ..Offset::default() };
+        a.commit(vec![rec("a1")], &name, Some(&first)).await.unwrap();
+        // A sends its next transaction, then stalls before the commit.
+        let zombie = Offset { lsn: 2, ..first.clone() };
+        a.send(vec![rec("a2-zombie")], &name, Some(&zombie)).await.unwrap();
+        // B takes over: InitProducerId aborts A's open transaction before B reads the offset.
+        let mut b = Kafka::open(&cfg, &tid).await.unwrap();
+        assert_eq!(b.read_offset(&name).await.unwrap(), Some(first.clone()));
+        let next = Offset { lsn: 3, ..first.clone() };
+        b.commit(vec![rec("b3")], &name, Some(&next)).await.unwrap();
+        // A wakes up: its commit and any later transaction are refused.
+        let e = a.p.commit().await.unwrap_err();
+        assert_eq!(vayumq_client::error_code(&e), Some(90), "{e:#}");
+        let e = a.commit(vec![rec("a4-zombie")], &name, Some(&zombie)).await.unwrap_err();
+        assert_eq!(vayumq_client::error_code(&e), Some(90), "{e:#}");
+        assert_eq!(b.read_offset(&name).await.unwrap(), Some(next));
+        // read_committed sees a1 and b3 only.
+        let mut c = b.leader_conn(&topic).await.unwrap();
+        let got = c.fetch_committed(&topic, &[(0, 0)], 500).await.unwrap().remove(0).2;
+        let values: Vec<_> =
+            got.iter().map(|r| String::from_utf8_lossy(r.value.as_deref().unwrap()).to_string()).collect();
+        assert_eq!(values, ["a1", "b3"]);
+    }
 
     #[test]
     fn flush_messages_rule() {
