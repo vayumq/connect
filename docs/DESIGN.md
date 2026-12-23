@@ -191,7 +191,8 @@ Not avoidable, or deliberately changed:
 6. `source.version` is `vayumq-<vayu-connect version>`.
 7. Topics with `flush.messages` set above 1 are refused (section 2a).
 8. Ownership is the Postgres advisory lock, not the leader of `__vayu_cdc_state-0`.
-9. Relaxed: an output topic no longer has to be written only by its connector (positions are
+9. Postgres sessions are named `vayu-connect-<pid>` (application_name), not `vayumq-cdc`.
+10. Relaxed: an output topic no longer has to be written only by its connector (positions are
    not read from the topic's tail).
 
 ## 7. Switching from in-broker CDC
