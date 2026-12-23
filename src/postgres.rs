@@ -303,7 +303,13 @@ impl PgSource {
         for t in &tables {
             k.ensure_topic(&t.topic).await?;
         }
-        let mut st = k.read_offset(&self.cfg.name).await?.unwrap_or_default();
+        let mut st = match k.read_offset(&self.cfg.name).await? {
+            Some(o) => o,
+            None => {
+                let topics: Vec<String> = tables.iter().map(|t| t.topic.clone()).collect();
+                k.import_broker_state(&self.cfg.name, &topics).await?.unwrap_or_default()
+            }
+        };
         st.check_config(&self.cfg.tables, &self.cfg.topic_prefix)?;
         let mut sink = Sink::new(k, &self.cfg.name, Offset::default());
         let mut slot = self.slot_lsn(&mut q).await?;
