@@ -1,0 +1,32 @@
+[package]
+name = "vayumq-connect"
+version = "0.6.0"
+edition = "2024"
+authors = ["Cubiconix Technologies Private Limited"]
+license = "AGPL-3.0-only"
+description = "Exactly-once Postgres change data capture into any Kafka-compatible cluster"
+
+[[bin]]
+name = "vayu-connect"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.23"
+bytes = "1"
+clap = { version = "4", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+# Kafka protocol client (also SCRAM for Postgres auth); see CONTRIBUTING.md for a local checkout.
+vayumq-client = "0.4"
+# Kafka message types for the client calls; the same crate the client uses.
+kafka-protocol = { package = "vayumq-protocol", version = "0.18.1", default-features = false, features = ["client", "messages_enums"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
