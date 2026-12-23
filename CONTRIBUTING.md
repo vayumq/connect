@@ -8,7 +8,6 @@ VayuMQ repo instead, create `.cargo/config.toml` (gitignored) with:
 ```toml
 [patch.crates-io]
 vayumq-client = { path = "/path/to/vayumq/crates/vayumq-client" }
-vayumq-protocol = { path = "/path/to/vayumq/crates/vayumq-protocol" }
 ```
 
 ## Tests

@@ -24,8 +24,6 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
 # Kafka protocol client (also SCRAM for Postgres auth); see CONTRIBUTING.md for a local checkout.
 vayumq-client = "0.4"
-# Kafka message types for the client calls; the same crate the client uses.
-kafka-protocol = { package = "vayumq-protocol", version = "0.18.1", default-features = false, features = ["client", "messages_enums"] }
 
 [profile.release]
 lto = "thin"

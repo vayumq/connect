@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use bytes::Bytes;
-use kafka_protocol::protocol::StrBytes;
+use vayumq_client::kafka_protocol::protocol::StrBytes;
 use vayumq_client::txn::TxnProducer;
 use vayumq_client::{Conn, Headers, Security};
 
@@ -154,22 +154,20 @@ impl Kafka {
         let deadline = Instant::now() + Duration::from_millis(2 * TXN_TIMEOUT_MS as u64);
         while at < hw {
             let got = c.fetch_committed(OFFSETS_TOPIC, &[(0, at)], 500).await?;
-            let (_, lso, recs) = got.into_iter().next().context("empty fetch response")?;
-            if let Some(last) = recs.last() {
-                at = last.offset + 1;
-                for r in recs {
-                    if r.key.as_deref() == Some(name.as_bytes()) {
-                        latest = Some(r.value);
-                    }
+            let f = got.into_iter().next().context("empty fetch response")?;
+            for r in &f.records {
+                if r.key.as_deref() == Some(name.as_bytes()) {
+                    latest = Some(r.value.clone());
                 }
-            } else if at < lso {
-                // ponytail: only control or aborted records at `at`; step one offset at a time
-                // (few per transaction here). Use the fetch's next offset once the client returns it.
-                at += 1;
-            } else if Instant::now() > deadline {
-                bail!("{OFFSETS_TOPIC}-0: an open transaction keeps the last stable offset at {lso}, below {hw}");
-            } else {
-                tokio::time::sleep(Duration::from_millis(100)).await; // another connector's open transaction
+            }
+            match f.next {
+                // Past the batches returned, including ones of only markers or aborted records.
+                Some(next) if next > at => at = next,
+                _ if Instant::now() > deadline => bail!(
+                    "{OFFSETS_TOPIC}-0: an open transaction keeps the last stable offset at {}, below {hw}",
+                    f.end
+                ),
+                _ => tokio::time::sleep(Duration::from_millis(100)).await, // another connector's open transaction
             }
         }
         latest.flatten().map(|v| serde_json::from_slice(&v).context("corrupt offset record")).transpose()
@@ -188,7 +186,7 @@ impl Kafka {
         let mut state = None;
         while at < end {
             let recs =
-                c.fetch(BROKER_STATE, &[(0, at)], 500).await?.into_iter().next().map(|r| r.2).unwrap_or_default();
+                c.fetch(BROKER_STATE, &[(0, at)], 500).await?.into_iter().next().map(|f| f.records).unwrap_or_default();
             let Some(last) = recs.last() else { bail!("{BROKER_STATE}-0: no records at {at} below {end}") };
             at = last.offset + 1;
             for r in recs.into_iter().filter(|r| r.offset < end && r.key.as_deref() == Some(name.as_bytes())) {
@@ -203,7 +201,7 @@ impl Kafka {
             let start = c.list_offsets(t, &[0], -2).await?[0];
             let rec = if end > start {
                 let got = c.fetch(t, &[(0, end - 1)], 500).await?;
-                got.into_iter().next().and_then(|r| r.2.into_iter().find(|r| r.offset == end - 1))
+                got.into_iter().next().and_then(|f| f.records.into_iter().find(|r| r.offset == end - 1))
             } else {
                 None
             };
@@ -403,7 +401,7 @@ mod tests {
         assert_eq!(b.read_offset(&name).await.unwrap(), Some(next));
         // read_committed sees a1 and b3 only.
         let mut c = b.leader_conn(&topic).await.unwrap();
-        let got = c.fetch_committed(&topic, &[(0, 0)], 500).await.unwrap().remove(0).2;
+        let got = c.fetch_committed(&topic, &[(0, 0)], 500).await.unwrap().remove(0).records;
         let values: Vec<_> =
             got.iter().map(|r| String::from_utf8_lossy(r.value.as_deref().unwrap()).to_string()).collect();
         assert_eq!(values, ["a1", "b3"]);

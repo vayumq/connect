@@ -208,6 +208,10 @@ snapshot. The shared advisory lock key keeps a still-running broker connector an
 
 ## 8. Limits
 
+- **Needs a VayuMQ broker with the late-abort-marker fix (T1, not merged yet).** Without it, an
+  abort marker that arrives late can wipe the next transaction's offset commit. The restart then
+  resumes from an older offset and writes changes twice. On older VayuMQ versions exactly-once
+  does not hold.
 - Postgres only; Postgres 10+; no TLS to Postgres yet; SCRAM, cleartext or trust auth.
 - One partition per topic (per-table total order).
 - Connector names are unique per Kafka cluster (transactional.id and offsets key).
