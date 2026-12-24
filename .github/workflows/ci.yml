@@ -61,4 +61,6 @@ jobs:
       - run: go build -trimpath -ldflags "-s -w" -o vayu-flow ./cmd/vayu-flow
       - run: ./vayu-flow lint examples/*.yaml
       - run: go install github.com/google/go-licenses/v2@v2.0.1
-      - run: ../tests/licenses.sh && git diff --exit-code THIRD_PARTY.csv
+      # Fails on any dependency whose license is not allowed. THIRD_PARTY.csv is regenerated for
+      # each release: its exact package list differs between machines.
+      - run: ../tests/licenses.sh
