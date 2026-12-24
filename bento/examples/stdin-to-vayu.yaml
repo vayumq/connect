@@ -1,0 +1,8 @@
+# One record per line of stdin: vayu-flow -c stdin-to-vayu.yaml < data.jsonl
+# For files, use `file: { paths: [ ./data/*.jsonl ] }` as the input instead.
+input:
+  stdin: {}
+output:
+  kafka_franz:
+    seed_brokers: [ "${VAYU_BROKERS:localhost:9092}" ]
+    topic: ${TOPIC:events}

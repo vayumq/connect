@@ -1,0 +1,17 @@
+# JSON records of TOPIC into a Postgres table:
+#   CREATE TABLE events (id bigint, body jsonb);
+input:
+  kafka_franz:
+    seed_brokers: [ "${VAYU_BROKERS:localhost:9092}" ]
+    topics: [ "${TOPIC:events}" ]
+    consumer_group: ${GROUP:vayu-to-postgres}
+output:
+  sql_insert:
+    driver: postgres
+    dsn: ${POSTGRES_DSN:postgres://user:password@localhost:5432/app?sslmode=disable}
+    table: ${TABLE:events}
+    columns: [ id, body ]
+    args_mapping: root = [ this.id, content().string() ]
+    batching:
+      count: 500
+      period: 1s

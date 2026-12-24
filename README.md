@@ -1,11 +1,24 @@
 # VayuMQ Connect
 
-Streams Postgres changes into topics of any Kafka-compatible cluster, exactly once.
+Two programs for moving data in and out of VayuMQ and other Kafka-compatible clusters:
 
-```sh
-vayu-connect run --config vayu-connect.toml
-```
+- `vayu-connect` streams Postgres changes into topics, exactly once.
+  Config, guarantees and failure handling: [docs/DESIGN.md](docs/DESIGN.md).
 
-Config, guarantees and failure handling: [docs/DESIGN.md](docs/DESIGN.md).
+  ```sh
+  vayu-connect run --config vayu-connect.toml
+  ```
 
-AGPL-3.0-only. © 2026 Cubiconix Technologies Private Limited.
+- `vayu-flow` runs pipelines between topics and other systems, about 140 inputs and outputs (HTTP, files, S3,
+  SQL databases, Elasticsearch, OpenSearch, MQTT, NATS, Redis, ...). It is built on
+  [Bento](https://github.com/warpstreamlabs/bento) (MIT) with Bento's own components; `vayu-flow list`
+  shows them. Configs for common jobs: [bento/examples](bento/examples).
+
+  ```sh
+  VAYU_BROKERS=localhost:9092 TOPIC=events vayu-flow -c bento/examples/http-to-vayu.yaml
+  ```
+
+Apache Kafka® is a registered trademark of the Apache Software Foundation.
+
+AGPL-3.0-only. © 2026 Cubiconix Technologies Private Limited. Third-party notices for
+`vayu-flow`: [bento/NOTICE](bento/NOTICE).

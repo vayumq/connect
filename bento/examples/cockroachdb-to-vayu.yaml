@@ -1,0 +1,18 @@
+# CockroachDB changefeed into VayuMQ, one record per row change, keyed by primary key.
+# Needs `SET CLUSTER SETTING kv.rangefeed.enabled = true;`. The cursor cache lets a restart
+# resume instead of backfilling the whole table again.
+# Postgres CDC is the separate `vayu-connect` binary (exactly once); Bento has no MySQL binlog input.
+input:
+  cockroachdb_changefeed:
+    dsn: ${COCKROACH_DSN:postgres://root@localhost:26257/defaultdb?sslmode=disable}
+    tables: [ "${TABLES:public.orders}" ]
+    cursor_cache: cursor
+cache_resources:
+  - label: cursor
+    file:
+      directory: ${CURSOR_DIR:./cursor}
+output:
+  kafka_franz:
+    seed_brokers: [ "${VAYU_BROKERS:localhost:9092}" ]
+    topic: ${TOPIC:orders}
+    key: ${! this.primary_key }

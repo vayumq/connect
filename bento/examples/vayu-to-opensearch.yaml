@@ -1,0 +1,16 @@
+# JSON records of TOPIC indexed into OpenSearch; the record's topic/partition/offset is the
+# document id, so a replay overwrites instead of duplicating.
+input:
+  kafka_franz:
+    seed_brokers: [ "${VAYU_BROKERS:localhost:9092}" ]
+    topics: [ "${TOPIC:events}" ]
+    consumer_group: ${GROUP:vayu-to-opensearch}
+output:
+  opensearch:
+    urls: [ "${OPENSEARCH_URL:http://localhost:9200}" ]
+    index: ${INDEX:events}
+    action: index
+    id: ${! metadata("kafka_topic") }-${! metadata("kafka_partition") }-${! metadata("kafka_offset") }
+    batching:
+      count: 500
+      period: 1s

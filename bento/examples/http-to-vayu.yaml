@@ -1,0 +1,9 @@
+# POST each request body to http://127.0.0.1:4196/post; it becomes one record in TOPIC.
+input:
+  http_server:
+    address: ${HTTP_ADDRESS:127.0.0.1:4196}
+    path: /post
+output:
+  kafka_franz:
+    seed_brokers: [ "${VAYU_BROKERS:localhost:9092}" ]
+    topic: ${TOPIC:events}

@@ -1,0 +1,15 @@
+# Copy topics from one VayuMQ (or other Kafka-compatible) cluster to another, keeping keys,
+# topic names and partitions. Record headers are not copied; add
+# `metadata: { include_patterns: [ ... ] }` to the output for the ones you need.
+input:
+  kafka_franz:
+    seed_brokers: [ "${SOURCE_BROKERS:localhost:9092}" ]
+    topics: [ "${TOPICS:events}" ]
+    consumer_group: ${GROUP:vayu-mirror}
+output:
+  kafka_franz:
+    seed_brokers: [ "${TARGET_BROKERS:localhost:19092}" ]
+    topic: ${! metadata("kafka_topic") }
+    key: ${! metadata("kafka_key") }
+    partitioner: manual
+    partition: ${! metadata("kafka_partition") }

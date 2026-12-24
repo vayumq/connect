@@ -21,6 +21,24 @@ VAYU_CONNECT_TEST_PG=127.0.0.1:50432 VAYU_CONNECT_TEST_KAFKA=127.0.0.1:50092 car
 VAYU=/path/to/vayu tests/e2e.sh
 ```
 
+## vayu-flow (Go, under `bento/`)
+
+```sh
+cd bento && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o vayu-flow ./cmd/vayu-flow
+./vayu-flow lint examples/*.yaml
+# A VayuMQ broker, Postgres in Docker and vayu-flow, checked by record counts. VAYU points at a
+# `vayu` broker binary; ports 59300-59320.
+VAYU=/path/to/vayu tests/flow.sh
+# License check of every Go package in the binary; rewrites bento/THIRD_PARTY.csv.
+tests/licenses.sh
+```
+
+Bento is a normal module dependency pinned in `bento/go.mod`; upgrade it with
+`go get github.com/warpstreamlabs/bento@vX.Y.Z`, copy any `replace` lines from Bento's own
+`go.mod` (Go ignores a dependency's replaces), then run `tests/licenses.sh`. Release archives of
+`vayu-flow` must carry the dependency license texts:
+`go-licenses save ./cmd/vayu-flow --save_path third_party`.
+
 New files start with:
 
 ```rust

@@ -1,0 +1,10 @@
+# Records of TOPIC appended to OUT_FILE, one per line.
+input:
+  kafka_franz:
+    seed_brokers: [ "${VAYU_BROKERS:localhost:9092}" ]
+    topics: [ "${TOPIC:events}" ]
+    consumer_group: ${GROUP:vayu-to-file}
+output:
+  file:
+    path: ${OUT_FILE:./events.jsonl}
+    codec: lines
