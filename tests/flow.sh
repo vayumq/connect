@@ -7,11 +7,14 @@
 #   b) HTTP server input (bento/examples/http-to-vayu.yaml) -> topic, HTTP_N POSTs
 #   c) topic -> file (bento/examples/vayu-to-file.yaml): N lines, every id once
 #   d) topic -> Postgres in Docker (bento/examples/vayu-to-postgres.yaml): N rows, every id once
-# Env: VAYU (broker binary), FLOW (vayu-flow binary), N (100000), HTTP_N (1000), KEEP=1 keeps
-# the work dir. Ports 59300 (broker), 59310-59314 (vayu-flow HTTP), 59320 (Postgres).
+#   e) with no http section, vayu-flow's metrics/health endpoint listens on 127.0.0.1:4195 only
+# Env: VAYU (broker binary; default: the v0.5.0 release, downloaded and sha256-checked once into
+# /var/tmp/vayu-connect-broker-0.5.0), FLOW (vayu-flow; default: bento/vayu-flow, built with `go`
+# if missing), N (100000), HTTP_N (1000), KEEP=1 keeps the work dir.
+# Ports 59300 (broker), 59310-59314 (vayu-flow HTTP), 59320 (Postgres), 4195 (check e).
 set -u
 T=$(cd "$(dirname "$0")" && pwd)
-VAYU=${VAYU:-vayu} FLOW=${FLOW:-$T/../bento/vayu-flow}
+VAYU_VERSION=0.5.0
 N=${N:-100000} HTTP_N=${HTTP_N:-1000}
 B=127.0.0.1:59300 PGPORT=59320 PG=vayu-connect-test-flow-$$ PG_IMAGE=postgres:17.12-alpine
 EX=$T/../bento/examples
@@ -26,7 +29,28 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 fail() { echo "FAIL: $*"; for f in "$WORK"/*.log; do echo "== $f"; tail -15 "$f"; done; exit 1; }
-command -v "$VAYU" >/dev/null && [ -x "$FLOW" ] || fail "need VAYU=$VAYU and FLOW=$FLOW"
+
+if [ -z "${VAYU:-}" ]; then
+  d=/var/tmp/vayu-connect-broker-$VAYU_VERSION a=vayu-x86_64-unknown-linux-gnu
+  VAYU=$d/$a/vayu
+  if [ ! -x "$VAYU" ]; then
+    echo "downloading the VayuMQ $VAYU_VERSION broker"
+    mkdir -p "$d" && cd "$d" || fail "mkdir $d"
+    for f in $a.tar.gz $a.tar.gz.sha256; do
+      curl -fsSLO "https://github.com/vayumq/vayumq/releases/download/v$VAYU_VERSION/$f" || fail "download $f"
+    done
+    sha256sum -c $a.tar.gz.sha256 && tar xzf $a.tar.gz || fail "broker archive"
+    cd - >/dev/null
+  fi
+fi
+if [ -z "${FLOW:-}" ]; then
+  FLOW=$T/../bento/vayu-flow
+  if [ ! -x "$FLOW" ]; then
+    echo "building vayu-flow (a few minutes the first time)"
+    (cd "$T/../bento" && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o vayu-flow ./cmd/vayu-flow) || fail "go build"
+  fi
+fi
+"$VAYU" --version >/dev/null && [ -x "$FLOW" ] || fail "need VAYU=$VAYU and FLOW=$FLOW"
 # Stops when cmd prints want, or after secs seconds.
 wait_for() { local want=$1 secs=$2 got=; shift 2
   for _ in $(seq $((secs * 5))); do got=$("$@" 2>/dev/null); [ "$got" = "$want" ] && return 0; sleep 0.2; done
@@ -93,4 +117,12 @@ sleep 2
 got=$(psql "select count(*), count(distinct id), min(id), max(id), count(*) filter (where body->>'name' = 'user-' || (id + 1)) from events")
 [ "$got" = "$N|$N|0|$((N - 1))|$N" ] || fail "postgres: count|distinct|min|max|body ok = $got"
 echo "   $N rows, ids 0..$((N - 1)) each once, bodies match: ok"
+echo "e) default HTTP endpoint on loopback only"
+ss -ltn | grep -q ':4195 ' && fail "port 4195 is already in use; free it for this check"
+printf 'input:\n  generate: { interval: 1s, mapping: root = "x" }\noutput:\n  drop: {}\n' > "$WORK/nohttp.yaml"
+"$FLOW" -c "$WORK/nohttp.yaml" >> "$WORK/nohttp.log" 2>&1 & p=$!; PIDS+=($p)
+wait_for 1 10 sh -c "ss -ltnp | grep -c 'pid=$p,'" || fail "vayu-flow did not listen"
+got=$(ss -ltnp | grep "pid=$p," | awk '{print $4}')
+[ "$got" = "127.0.0.1:4195" ] || fail "listens on $got, want only 127.0.0.1:4195"
+echo "   listens on $got: ok"
 echo PASS

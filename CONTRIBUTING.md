@@ -26,9 +26,9 @@ VAYU=/path/to/vayu tests/e2e.sh
 ```sh
 cd bento && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o vayu-flow ./cmd/vayu-flow
 ./vayu-flow lint examples/*.yaml
-# A VayuMQ broker, Postgres in Docker and vayu-flow, checked by record counts. VAYU points at a
-# `vayu` broker binary; ports 59300-59320.
-VAYU=/path/to/vayu tests/flow.sh
+# A VayuMQ broker, Postgres in Docker and vayu-flow, checked by record counts. Downloads the
+# v0.5.0 broker and builds vayu-flow unless VAYU / FLOW point at binaries; ports 59300-59320, 4195.
+tests/flow.sh
 # License check of every Go package in the binary; rewrites bento/THIRD_PARTY.csv.
 tests/licenses.sh
 ```

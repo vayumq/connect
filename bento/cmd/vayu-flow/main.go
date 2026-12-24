@@ -86,5 +86,12 @@ func main() {
 		service.CLIOptSetProductName("VayuMQ Connect"),
 		service.CLIOptSetDocumentationURL("https://warpstreamlabs.github.io/bento/docs"),
 		service.CLIOptSetShowRunCommand(true),
+		// The metrics and health endpoint listens on loopback unless http.address says otherwise
+		// (Bento's default is 0.0.0.0:4195).
+		service.CLIOptSetMainSchemaFrom(func() *service.ConfigSchema {
+			s := service.GlobalEnvironment().FullConfigSchema(Version, DateBuilt)
+			s.SetFieldDefault("127.0.0.1:4195", "http", "address")
+			return s
+		}),
 	)
 }
