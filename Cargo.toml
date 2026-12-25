@@ -23,7 +23,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
 # Kafka protocol client (also SCRAM for Postgres auth); see CONTRIBUTING.md for a local checkout.
-vayumq-client = { git = "https://github.com/vayumq/vayumq", tag = "v0.6.0" }
+vayumq-client = { git = "https://github.com/vayumq/vayumq", tag = "v0.7.0" }
 
 [profile.release]
 lto = "thin"

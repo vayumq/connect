@@ -865,8 +865,8 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vayumq-client"
-version = "0.6.0"
-source = "git+https://github.com/vayumq/vayumq?tag=v0.6.0#abf6dc0e234e702b15c48686cb85dd397bf5ad6c"
+version = "0.7.0"
+source = "git+https://github.com/vayumq/vayumq?tag=v0.7.0#6157929470d80a77be3df053a17eddd827321cc0"
 dependencies = [
  "anyhow",
  "base64",
@@ -907,7 +907,7 @@ dependencies = [
 [[package]]
 name = "vayumq-protocol"
 version = "0.18.1"
-source = "git+https://github.com/vayumq/vayumq?tag=v0.6.0#abf6dc0e234e702b15c48686cb85dd397bf5ad6c"
+source = "git+https://github.com/vayumq/vayumq?tag=v0.7.0#6157929470d80a77be3df053a17eddd827321cc0"
 dependencies = [
  "anyhow",
  "bytes",
