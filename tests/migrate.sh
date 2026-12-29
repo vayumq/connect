@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Cubiconix Technologies Private Limited
+# Copyright (c) 2026 The VayuMQ Authors
 #
 # Switching from the broker's built-in CDC (docs/DESIGN.md section 7): the broker snapshots and
 # streams a table; its connector is stopped without dropping the slot (a tombstone in

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Cubiconix Technologies Private Limited
+// Copyright (c) 2026 The VayuMQ Authors
 
 //! Everything that talks to the Kafka cluster (docs/DESIGN.md section 4, steps 3 to 5 and 8):
 //! the connector's transactional producer, topic checks, the offsets topic. `Sink` buffers

@@ -2,7 +2,7 @@
 name = "vayumq-connect"
 version = "0.6.0"
 edition = "2024"
-authors = ["Cubiconix Technologies Private Limited"]
+authors = ["The VayuMQ Authors"]
 license = "AGPL-3.0-only"
 description = "Exactly-once Postgres change data capture into any Kafka-compatible cluster"
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Cubiconix Technologies Private Limited
+// Copyright (c) 2026 The VayuMQ Authors
 
 //! The TOML config: `[kafka]` (cluster and security, overridable by the same flags and
 //! environment variables as the `vayu` CLI) and one `[[connector]]` per source. Connector keys

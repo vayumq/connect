@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Cubiconix Technologies Private Limited
+// Copyright (c) 2026 The VayuMQ Authors
 
 //! The source position committed with every transaction (docs/DESIGN.md section 2): the
 //! broker CDC's `State` JSON plus the position of the last change written. Pure code.

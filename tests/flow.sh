@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Cubiconix Technologies Private Limited
+# Copyright (c) 2026 The VayuMQ Authors
 #
 # vayu-flow against a real VayuMQ broker, checked by record counts:
 #   a) generate N records -> topic, read back with the broker's own CLI: every id present once

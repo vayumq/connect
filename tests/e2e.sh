@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Cubiconix Technologies Private Limited
+# Copyright (c) 2026 The VayuMQ Authors
 #
 # End-to-end exactly-once test on a 3-node VayuMQ cluster and Postgres 17 in Docker, with two
 # vayu-connect processes running the same config while a load generator commits multi-row

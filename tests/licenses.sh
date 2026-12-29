@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Cubiconix Technologies Private Limited
+# Copyright (c) 2026 The VayuMQ Authors
 #
 # Fails if a Go package linked into vayu-flow has a license we can't ship under AGPL-3.0, then
 # rewrites bento/THIRD_PARTY.csv (package, license URL, license). Needs go-licenses v2:

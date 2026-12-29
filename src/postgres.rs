@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Cubiconix Technologies Private Limited
+// Copyright (c) 2026 The VayuMQ Authors
 
 //! Postgres source: logical replication with the built-in `pgoutput` plugin. Ported from the
 //! broker's `src/cdc/postgres.rs`; what changed is where progress goes: every flush is one
