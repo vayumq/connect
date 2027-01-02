@@ -6,6 +6,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
 
 	"github.com/warpstreamlabs/bento/public/service"
 
@@ -79,6 +81,14 @@ var (
 )
 
 func main() {
+	if err := checkPolicy(os.Args[1:], list(os.Getenv("VAYU_FLOW_ALLOW")), list(os.Getenv("VAYU_FLOW_DENY"))); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if err := loadSecrets(list(os.Getenv("VAYU_FLOW_SECRETS"))); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	service.RunCLI(
 		context.Background(),
 		service.CLIOptSetVersion(Version, DateBuilt),

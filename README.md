@@ -18,6 +18,13 @@ Two programs for moving data in and out of VayuMQ and other Kafka-compatible clu
   VAYU_BROKERS=localhost:9092 TOPIC=events vayu-flow -c bento/examples/http-to-vayu.yaml
   ```
 
+  Limit what a deployment may run, and take passwords from a secrets store:
+
+  ```sh
+  VAYU_FLOW_DENY=command,subprocess,socket*   # or VAYU_FLOW_ALLOW=kafka,http_server,mapping
+  VAYU_FLOW_SECRETS=file:/run/secrets,aws:prod/vayu-flow   # each file / JSON key sets ${NAME}
+  ```
+
 Apache Kafka® is a registered trademark of the Apache Software Foundation.
 
 AGPL-3.0-only. © 2026 The VayuMQ Authors. Third-party notices for
