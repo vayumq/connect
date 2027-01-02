@@ -27,5 +27,5 @@ Two programs for moving data in and out of VayuMQ and other Kafka-compatible clu
 
 Apache Kafka® is a registered trademark of the Apache Software Foundation.
 
-AGPL-3.0-only. © 2026 The VayuMQ Authors. Third-party notices for
+AGPL-3.0-only. © 2027 The VayuMQ Authors. Third-party notices for
 `vayu-flow`: [bento/NOTICE](bento/NOTICE).

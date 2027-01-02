@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 The VayuMQ Authors
+// Copyright (c) 2027 The VayuMQ Authors
 
 // Component allow and deny lists, and secrets from files or AWS Secrets Manager.
 //
